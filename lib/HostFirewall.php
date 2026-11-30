@@ -127,7 +127,7 @@ class HostFirewall
             $cfg['services'][$id]['enabled'] = true;
             $cfg['services'][$id]['policy'] = 'whitelist';
             $cfg['services'][$id]['sources'] = $sources;
-            $cfg['services'][$id]['note'] = 'CF-only origin (Cloudflare IP whitelist)';
+            $cfg['services'][$id]['note'] = 'Yalnızca Cloudflare IP’leri';
         }
         self::put($cfg);
 

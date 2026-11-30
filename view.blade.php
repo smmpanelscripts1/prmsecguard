@@ -200,7 +200,7 @@
               <label class="prmsec-rule__toggle"><input type="checkbox" id="cfg-hosting-en"> Aktif</label>
             </div>
             <p class="prmsec-muted" style="margin:0 0 10px">
-              Nginx egg siteleri aynı activity stream üzerinden izlenir. Boş nest/egg = prmhosting ayarından otomatik.
+              Hosting siteleri için izleme kurallarını ayarlayın.
             </p>
             <div class="prmsec-fields">
               <div class="prmsec-field"><label>Dosya burst</label>

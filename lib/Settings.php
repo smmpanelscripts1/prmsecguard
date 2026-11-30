@@ -63,7 +63,7 @@ class Settings
                 'egg_ids' => [],
                 // <1 = more sensitive for hosting file bursts (e.g. 0.75 → %25 daha sıkı).
                 'file_threshold_scale' => 0.75,
-                'note' => 'Hosting siteleri SecGuard ile izlenir (dosya/SFTP/API). Alert meta.kind=hosting|game.',
+                'note' => 'Hosting siteleri izlenir.',
             ],
         ];
     }
