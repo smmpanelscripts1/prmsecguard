@@ -31,6 +31,11 @@ class GuardEngine
             });
         } catch (Throwable $e) {
         }
+
+        try {
+            AdminAudit::boot();
+        } catch (Throwable $e) {
+        }
     }
 
     public static function onActivity(ActivityLog $log): void

@@ -14,6 +14,9 @@ class Settings
         return [
             'enabled' => true,
             'retention_days' => 30,
+            'admin_audit' => [
+                'enabled' => true,
+            ],
             'cron_token' => '',
             'cron_interval_min' => 5,
             'last_cron_at' => 0,

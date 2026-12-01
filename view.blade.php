@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/assets/extensions/prmsecguard/admin.style.css?v=1.3.1">
+<link rel="stylesheet" href="/assets/extensions/prmsecguard/admin.style.css?v=1.4.0">
 
 <div class="prmsec-wrap">
   <div class="row">
@@ -33,6 +33,7 @@
             </select>
             <select id="prmsec-filter-rule" class="form-control input-sm" style="width:160px;display:inline-block">
               <option value="">Kural</option>
+              <option value="admin_audit">admin_audit</option>
             </select>
             <select id="prmsec-filter-kind" class="form-control input-sm" style="width:120px;display:inline-block">
               <option value="">Tür</option>
@@ -66,6 +67,38 @@
               <ul id="prmsec-context-list"></ul>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-xs-12">
+      <div class="box box-info">
+        <div class="box-header with-border">
+          <h3 class="box-title">Admin audit</h3>
+          <div class="box-tools pull-right">
+            <button type="button" class="btn btn-default btn-xs" id="audit-refresh">Yenile</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <p class="prmsec-muted" style="margin-top:0">Sunucu, node, egg, nest ve kullanıcı değişiklikleri.</p>
+          <label style="margin-bottom:10px"><input type="checkbox" id="cfg-admin-audit"> Admin audit aktif</label>
+          <div class="table-responsive">
+            <table class="table table-striped table-condensed prmsec-table" id="audit-table">
+              <thead>
+                <tr>
+                  <th style="width:150px">Zaman</th>
+                  <th style="width:80px">İşlem</th>
+                  <th style="width:110px">Tür</th>
+                  <th>Kayıt</th>
+                  <th style="width:160px">Aktör / IP</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="prmsec-muted" id="audit-empty" style="display:none">Kayıt yok.</p>
         </div>
       </div>
     </div>
@@ -346,6 +379,8 @@
     cfgCache = cfg;
     banAvailable = !!cfg._ban;
     document.getElementById('cfg-enabled').checked = !!cfg.enabled;
+    const aa = document.getElementById('cfg-admin-audit');
+    if (aa) aa.checked = !!(cfg.admin_audit && cfg.admin_audit.enabled !== false);
     RULES.forEach(r => {
       const block = cfg[r.key] || {};
       const en = document.querySelector(`[data-rule-en="${r.key}"]`);
@@ -394,6 +429,9 @@
   function readConfig() {
     const out = {
       enabled: document.getElementById('cfg-enabled').checked,
+      admin_audit: {
+        enabled: !!(document.getElementById('cfg-admin-audit') && document.getElementById('cfg-admin-audit').checked),
+      },
       retention_days: Number(document.getElementById('cfg-retention').value || 30),
       cron_interval_min: Number(document.getElementById('cfg-cron-int').value || 5),
       cron_token: cfgCache.cron_token || '',
@@ -511,6 +549,30 @@
     return p.toString();
   }
 
+  function renderAdminAudit(rows) {
+    const tb = document.querySelector('#audit-table tbody');
+    const empty = document.getElementById('audit-empty');
+    if (!tb) return;
+    tb.innerHTML = '';
+    (rows || []).forEach(row => {
+      const tr = document.createElement('tr');
+      const when = row.ts ? new Date(row.ts * 1000).toLocaleString() : '—';
+      tr.innerHTML =
+        '<td>' + esc(when) + '</td>' +
+        '<td>' + esc(row.action || '') + '</td>' +
+        '<td>' + esc(row.entity || '') + '</td>' +
+        '<td>' + esc(row.label || '') + '</td>' +
+        '<td>' + esc((row.actor || '—') + (row.ip ? ' · ' + row.ip : '')) + '</td>';
+      tb.appendChild(tr);
+    });
+    if (empty) empty.style.display = (rows || []).length ? 'none' : 'block';
+  }
+
+  async function loadAdminAudit() {
+    const r = await api('/admin-audit?limit=50');
+    renderAdminAudit(r.rows || []);
+  }
+
   async function refresh() {
     const [status, alerts] = await Promise.all([
       api('/status'),
@@ -529,6 +591,8 @@
   buildRuleCards();
 
   document.getElementById('prmsec-refresh').onclick = () => refresh().catch(console.error);
+  const auditBtn = document.getElementById('audit-refresh');
+  if (auditBtn) auditBtn.onclick = () => loadAdminAudit().catch(console.error);
   ['prmsec-open-only','prmsec-filter-sev','prmsec-filter-rule','prmsec-filter-kind'].forEach(id => {
     document.getElementById(id).onchange = () => refresh().catch(console.error);
   });
@@ -772,7 +836,7 @@
     }
   };
 
-  Promise.all([refresh(), loadFirewall()]).catch(e => {
+  Promise.all([refresh(), loadFirewall(), loadAdminAudit()]).catch(e => {
     empty.style.display = 'block';
     empty.textContent = 'Yüklenemedi: ' + (e.message || e);
   });

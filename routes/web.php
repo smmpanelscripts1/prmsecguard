@@ -9,7 +9,17 @@ use Pterodactyl\Models\User;
 
 $prmSecGuardLoad = static function (): void {
     $base = '/blueprint_extensions/prmsecguard/lib';
-    foreach (['Settings.php', 'AlertStore.php', 'Notifier.php', 'BanBridge.php', 'ConsoleStore.php', 'GuardEngine.php', 'HostFirewall.php'] as $file) {
+    foreach ([
+        'Settings.php',
+        'AlertStore.php',
+        'AdminAuditStore.php',
+        'AdminAudit.php',
+        'Notifier.php',
+        'BanBridge.php',
+        'ConsoleStore.php',
+        'GuardEngine.php',
+        'HostFirewall.php',
+    ] as $file) {
         $path = $base . '/' . $file;
         if (is_file($path)) {
             require_once $path;
@@ -80,6 +90,17 @@ Route::get('/status', function () use ($prmSecGuardLoad, $resolveNames) {
         'config' => $cfg,
         'ban_available' => \PrmSecGuard\BanBridge::available(),
         'report' => \PrmSecGuard\AlertStore::report(),
+        'admin_audit' => \PrmSecGuard\AdminAuditStore::list(8),
+    ]);
+})->middleware(['auth', AdminAuthenticate::class]);
+
+Route::get('/admin-audit', function (Request $request) use ($prmSecGuardLoad) {
+    $prmSecGuardLoad();
+    $limit = min(500, max(1, (int) $request->query('limit', 100)));
+
+    return response()->json([
+        'enabled' => !empty(\PrmSecGuard\Settings::get()['admin_audit']['enabled']),
+        'rows' => \PrmSecGuard\AdminAuditStore::list($limit),
     ]);
 })->middleware(['auth', AdminAuthenticate::class]);
 
