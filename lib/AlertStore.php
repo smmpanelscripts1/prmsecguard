@@ -252,6 +252,17 @@ class AlertStore
         return $removed;
     }
 
+    public static function writable(): bool
+    {
+        $path = self::path();
+        $dir = dirname($path);
+        if (is_file($path)) {
+            return is_writable($path);
+        }
+
+        return is_dir($dir) ? is_writable($dir) : false;
+    }
+
     private static function rewrite(callable $fn, &$changed = 0): int
     {
         $changed = 0;
@@ -259,13 +270,16 @@ class AlertStore
         if (!is_file($path)) {
             return 0;
         }
+        if (!is_writable($path)) {
+            throw new \RuntimeException('Uyarı deposu yazılamıyor. Dizin izinlerini kontrol edin.');
+        }
         $fh = @fopen($path, 'c+');
         if ($fh === false) {
-            return 0;
+            throw new \RuntimeException('Uyarı deposu açılamadı.');
         }
         try {
             if (!flock($fh, LOCK_EX)) {
-                return 0;
+                throw new \RuntimeException('Uyarı deposu kilitlenemedi.');
             }
             $raw = stream_get_contents($fh);
             $lines = preg_split("/\r\n|\n|\r/", (string) $raw) ?: [];

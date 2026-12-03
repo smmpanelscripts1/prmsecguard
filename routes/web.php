@@ -274,9 +274,16 @@ Route::post('/ack', function (Request $request) use ($prmSecGuardLoad) {
         'id' => 'nullable|string|max:64',
         'all' => 'nullable|boolean',
     ]);
-    $changed = !empty($data['all'])
-        ? \PrmSecGuard\AlertStore::ack(null, true)
-        : \PrmSecGuard\AlertStore::ack($data['id'] ?? null, false);
+    try {
+        $changed = !empty($data['all'])
+            ? \PrmSecGuard\AlertStore::ack(null, true)
+            : \PrmSecGuard\AlertStore::ack($data['id'] ?? null, false);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'message' => $e->getMessage() ?: 'Onaylanamadı',
+            'writable' => \PrmSecGuard\AlertStore::writable(),
+        ], 500);
+    }
 
     return response()->json([
         'acked' => $changed,

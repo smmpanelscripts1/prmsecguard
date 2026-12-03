@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/assets/extensions/prmsecguard/admin.style.css?v=1.4.1">
+<link rel="stylesheet" href="/assets/extensions/prmsecguard/admin.style.css?v=1.4.2">
 
 <div class="prmsec-wrap">
   <div class="row">
@@ -519,12 +519,21 @@
     try {
       const data = await api('/alerts/' + encodeURIComponent(id) + '/context');
       box.innerHTML = '';
+      const alert = data.alert || null;
+      if (alert) {
+        const head = document.createElement('li');
+        head.innerHTML =
+          `<strong>${esc(alert.title || alert.rule || 'Uyarı')}</strong>` +
+          `<div class="prmsec-muted">${esc(alert.detail || '')}</div>` +
+          `<div class="prmsec-muted">${esc(fmtTs(alert.ts))} · ${esc(alert.ip || '')} · ${esc(alert.rule || '')}</div>`;
+        box.appendChild(head);
+      }
       (data.activity || []).forEach(row => {
         const li = document.createElement('li');
         li.innerHTML = `<strong>${esc(row.event)}</strong> <span class="prmsec-muted">${esc(fmtTs(row.ts))} · ${esc(row.ip || '')}</span>`;
         box.appendChild(li);
       });
-      if (!(data.activity || []).length) {
+      if (!box.children.length) {
         hint.style.display = 'block';
         hint.textContent = 'Yakın aktivite bulunamadı.';
       }
@@ -613,27 +622,41 @@
 
   document.getElementById('prmsec-ack-all').onclick = async () => {
     if (!confirm('Tüm açık uyarılar onaylansın mı?')) return;
-    await api('/ack', { method: 'POST', body: JSON.stringify({ all: true }) });
-    await refresh();
+    try {
+      await api('/ack', { method: 'POST', body: JSON.stringify({ all: true }) });
+      await refresh();
+    } catch (e) {
+      alert(e.message || String(e));
+    }
   };
 
   tbody.addEventListener('click', async (ev) => {
     const ack = ev.target.closest('[data-ack]');
     const ctx = ev.target.closest('[data-ctx]');
     const ban = ev.target.closest('[data-ban]');
+    if (ctx) loadContext(ctx.getAttribute('data-ctx')).catch(() => {});
     if (ack) {
-      await api('/ack', { method: 'POST', body: JSON.stringify({ id: ack.getAttribute('data-ack') }) });
-      await refresh();
+      ack.disabled = true;
+      try {
+        await api('/ack', { method: 'POST', body: JSON.stringify({ id: ack.getAttribute('data-ack') }) });
+        await refresh();
+      } catch (e) {
+        alert(e.message || String(e));
+        ack.disabled = false;
+      }
     }
-    if (ctx) loadContext(ctx.getAttribute('data-ctx'));
     if (ban) {
       if (!confirm('IP banlansın mı? ' + ban.getAttribute('data-ban'))) return;
-      await api('/ban', { method: 'POST', body: JSON.stringify({
-        ip: ban.getAttribute('data-ban'),
-        alert_id: ban.getAttribute('data-alert'),
-        note: 'SecGuard UI',
-      })});
-      await refresh();
+      try {
+        await api('/ban', { method: 'POST', body: JSON.stringify({
+          ip: ban.getAttribute('data-ban'),
+          alert_id: ban.getAttribute('data-alert'),
+          note: 'SecGuard UI',
+        })});
+        await refresh();
+      } catch (e) {
+        alert(e.message || String(e));
+      }
     }
   });
 
