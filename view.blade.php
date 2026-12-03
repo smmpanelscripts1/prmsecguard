@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/assets/extensions/prmsecguard/admin.style.css?v=1.4.0">
+<link rel="stylesheet" href="/assets/extensions/prmsecguard/admin.style.css?v=1.4.1">
 
 <div class="prmsec-wrap">
   <div class="row">

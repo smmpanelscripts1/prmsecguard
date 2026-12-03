@@ -197,12 +197,14 @@
 
 .prmsec-banner {
   display: none;
-  margin-bottom: 14px;
+  margin: 0 0 14px;
   padding: 10px 14px;
   background: #3b1d1d;
   border: 1px solid #7f1d1d;
   border-radius: 3px;
   color: #fecaca;
+  position: relative;
+  z-index: 20;
 }
 .prmsec-banner.is-show {
   display: flex;

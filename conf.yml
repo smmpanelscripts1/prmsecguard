@@ -3,7 +3,7 @@ info:
   identifier: "prmsecguard"
   description: "Activity anomali + admin audit (sunucu/node/egg) + WS console + fleet API."
   flags: ""
-  version: "1.4.0"
+  version: "1.4.1"
   target: "beta-2026-08"
   author: "Peto"
   icon: "icon.jpg"
